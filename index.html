@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lesbijski kalendarz adwentowy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, playful, a letter from home
+   IDEA: a paper advent calendar with numbered doors
+   PICTURE: the door grid itself, glowing door for today
+   COLOUR and TYPE: forest green ground, cream paper, pohutukawa red, gold; Fraunces numbers, Inter text, Caveat for handwriting
+   LAYOUT: one phone-width column, doors open as full-screen sheets */
+:root{color-scheme:dark;--bg:#1E3A2D;--bg2:#27493A;--line:#3A5F4D;--paper:#F6EEDF;--paper2:#FFFDF8;--ink:#F6EEDF;--ink-dark:#2A2620;--muted:#C9D6CE;--red:#C8382F;--gold:#F2C66D;--ok:#6FCF97;--bad:#FF8A80}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.gate{display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px 18px}
+body.gated .gate{display:flex}
+body.gated #app{display:none}
+.gate-box{width:100%;max-width:420px}
+.gate .field input{text-transform:none;letter-spacing:normal}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body.locked-scroll{overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:var(--gold)}
+.wrap{max-width:520px;margin:0 auto;padding:28px 18px 40px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--gold)}
+h1,h2{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,9vw,44px);margin:6px 0 10px;cursor:default;user-select:none}
+h2{font-size:30px;margin:4px 0 14px}
+.lead{margin:0 0 16px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--red);font-size:14px;font-weight:600;color:#fff}
+.preview-bar{display:none;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--gold);color:#2A2620;font-size:14px;font-weight:600}
+.preview .preview-bar{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.preview-bar button{background:none;border:0;text-decoration:underline;cursor:pointer;font-weight:600;padding:6px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:20px}
+.door{position:relative;aspect-ratio:1;border-radius:14px;border:1px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;transition:transform .15s}
+.door:focus-visible,.btn:focus-visible,.nm:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.door .num{font-family:Fraunces,Georgia,serif;font-size:26px;color:#E6ECE6}
+.door .lk{position:absolute;right:8px;bottom:8px;color:#9DB3A6}
+.door.open{background:var(--paper);border-color:var(--paper);color:var(--red)}
+.door.open .num{position:absolute;top:6px;left:9px;font-size:14px;font-weight:600;color:#6B5B45}
+.door.open .dot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.door.today{background:var(--red);border:2px solid var(--gold);box-shadow:0 0 0 4px rgba(242,198,109,.25);color:#fff}
+.door.today .num{font-size:28px;font-weight:600;color:#fff}
+.door.today small{font-size:11px;font-weight:600}
+.door.special:not(.open):not(.today){border-color:var(--gold)}
+.door:active{transform:scale(.96)}
+@media (prefers-reduced-motion:no-preference){.door.today{animation:glow 2.4s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 0 0 8px rgba(242,198,109,.12)}}}
+.secret{margin-top:14px;width:100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:14px;border:1px dashed var(--gold);background:transparent;color:var(--gold);font-weight:600;cursor:pointer}
+.foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:10;background:var(--bg);color:var(--ink);overflow-y:auto;transform:translateY(100%);visibility:hidden;transition:transform .3s ease,visibility 0s .3s}
+.sheet.show{transform:none;visibility:visible;transition:transform .3s ease}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet.show{transition:none}}
+.sheet[data-v=paper]{background:var(--paper);color:var(--ink-dark)}
+.sheet[data-v=paper] a{color:#1E3A2D}
+.sheet[data-v=paper] .eyebrow{color:#A8322A}
+.sheet[data-v=mystic]{background:#2B2140}
+.sheet[data-v=red]{background:var(--red)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.back{display:flex;align-items:center;gap:4px;min-height:44px;background:none;border:0;padding:0 8px 0 0;font-size:15px;font-weight:500;cursor:pointer;color:inherit}
+.dn{font-family:Fraunces,Georgia,serif;font-size:18px;font-weight:600}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:16px;border:0;background:var(--paper);color:#1E3A2D;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none;margin-top:14px}
+.btn.dark{background:#1E3A2D;color:var(--paper)}
+.btn.ghost{background:transparent;border:2px solid currentColor;color:inherit}
+.hint{margin:8px 0 0;text-align:center;font-size:13px;color:inherit;opacity:.8}
+.vid{width:100%;max-height:72vh;border-radius:18px;background:#000;display:block}
+.ph{display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;border-radius:18px;border:1px dashed currentColor;opacity:.75;font-size:14px}
+.ph.v{aspect-ratio:9/13;max-height:66vh;width:100%}
+.ph.p{aspect-ratio:4/3}
+.paper{background:var(--paper2);color:var(--ink-dark);border-radius:6px;padding:28px 24px;box-shadow:0 1px 2px rgba(60,40,20,.08),0 12px 32px rgba(60,40,20,.14)}
+.hand{font-family:Caveat,cursive;font-size:24px;line-height:1.3}
+.hand p{margin:0 0 12px}
+.sign{text-align:right;white-space:pre-line;font-family:Caveat,cursive;font-size:28px;font-weight:600;color:#1E3A2D}
+.items{display:flex;flex-direction:column;gap:14px}
+.item{background:var(--paper2);color:var(--ink-dark);border-radius:16px;overflow:hidden}
+.item img{display:block;width:100%;height:auto}
+.item .ph{margin:12px;opacity:.6}
+.item .tx{padding:16px 18px}
+.item .who{font-weight:600;color:var(--red);font-size:14px;margin-bottom:4px}
+.item p{margin:0;white-space:pre-line}
+.item .sv{display:flex;justify-content:flex-end;padding:0 12px 12px}
+.mini{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #D9CCB4;background:none;color:#1E3A2D;font-size:14px;font-weight:500;cursor:pointer}
+/* memory */
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
+.card{aspect-ratio:3/4;border:0;padding:0;background:none;cursor:pointer;perspective:600px}
+.card .in{position:relative;display:block;width:100%;height:100%;transition:transform .4s;transform-style:preserve-3d}
+.card.up .in,.card.done .in{transform:rotateY(180deg)}
+.card .f,.card .b{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .b{background:var(--red);border:2px solid var(--gold);color:var(--gold)}
+.card .f{transform:rotateY(180deg);background:var(--paper);font-family:Fraunces,Georgia,serif;font-size:28px;font-weight:600;color:#1E3A2D}
+.card .f img{width:100%;height:100%;object-fit:cover}
+.card.done .f{box-shadow:0 0 0 3px var(--ok) inset}
+.stat{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.prize{margin-top:16px;padding:22px;border-radius:18px;background:var(--gold);color:#2A2620;text-align:center}
+.prize h3{font-family:Fraunces,Georgia,serif;font-size:24px;margin:0 0 6px}
+.prize p{margin:0}
+/* who said */
+.quote{font-family:Fraunces,Georgia,serif;font-size:24px;line-height:1.3;padding:26px 22px;border-radius:18px;background:var(--paper2);color:var(--ink-dark);margin:14px 0}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nm{min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;font-weight:500}
+.nm.ok{background:var(--ok);color:#10241A;border-color:var(--ok)}
+.nm.bad{background:var(--bad);color:#3A0E0A;border-color:var(--bad)}
+.nm:disabled{cursor:default}
+.res{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-direction:column;gap:8px}
+.res li{padding:12px 14px;border-radius:12px;background:var(--bg2)}
+.res b{color:var(--gold)}
+/* scratch */
+.scr{position:relative;border-radius:18px;overflow:hidden;margin-top:12px}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;transition:opacity .6s}
+.scr canvas.gone{opacity:0;pointer-events:none}
+.cert{background:var(--paper2);color:var(--ink-dark);padding:30px 22px;text-align:center;border:8px double #C9A24A;border-radius:18px}
+.cert .t{font-size:13px;font-weight:600;color:#8A6A1F}
+.cert h3{font-family:Fraunces,Georgia,serif;font-size:30px;line-height:1.1;margin:10px 0}
+.cert .nm2{font-family:Caveat,cursive;font-size:44px;color:var(--red);line-height:1}
+.cert p{margin:10px 0 0}
+.seal{width:74px;height:74px;margin:16px auto 0;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-family:Fraunces,Georgia,serif;font-size:13px;font-weight:600;line-height:1.1}
+/* capsule */
+.caps p{margin:0 0 14px;font-size:17px;line-height:1.6}
+.cimg{display:block;width:100%;border-radius:12px;margin:4px 0 16px;transform:rotate(-1.2deg);box-shadow:0 8px 20px rgba(60,40,20,.18)}
+.addr{margin:4px 0 18px;padding:16px 18px;border:2px dashed #C8382F;border-radius:12px;font-family:Caveat,cursive;font-size:28px;line-height:1.25;color:#1E3A2D}
+/* birthday playlist */
+.pl{margin-top:22px;padding:22px;border-radius:18px;background:rgba(0,0,0,.18);text-align:center}
+.pl h3{font-family:Fraunces,Georgia,serif;font-size:24px;margin:0 0 6px}
+.pl p{margin:0}
+/* runner */
+.rn{position:relative;margin-top:6px;border-radius:16px;overflow:hidden;border:3px solid var(--gold)}
+.rn canvas{display:block;width:100%;aspect-ratio:2/3;touch-action:manipulation;cursor:pointer}
+#mkc{touch-action:none;cursor:crosshair}
+.rn-over{position:absolute;inset:auto 0 0 0;padding:16px;background:linear-gradient(transparent,rgba(16,36,26,.85))}
+.rn-ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rn-ctl .btn{margin-top:10px;color:var(--gold)}
+.mug{margin-top:16px;background:#2B2B2B;border-radius:14px;padding:14px;text-align:center}
+.mug-h{background:repeating-linear-gradient(#3A3A3A 0 22px,#555 22px 24px);border-radius:8px;padding:14px}
+.mug-h img{display:block;width:62%;margin:0 auto;border-radius:6px;filter:grayscale(.3) contrast(1.05)}
+.mug-tag{margin-top:10px;font-weight:700;color:#F6EEDF;letter-spacing:.04em;font-size:14px}
+/* fortune chat */
+.fimg{display:block;width:100%;border-radius:18px;margin:4px 0 16px}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;align-items:flex-end;gap:8px;max-width:88%}
+.msg img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;border:2px solid var(--gold)}
+.msg .bub{padding:11px 14px;border-radius:18px;line-height:1.4}
+.msg.wr .bub{background:#45356A;color:#F3EEFF;border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end}
+.msg.me .bub{background:var(--gold);color:#2A2620;border-bottom-right-radius:6px}
+.msg.typing .bub{letter-spacing:.2em;opacity:.7}
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.opt{min-height:50px;border-radius:14px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:600;cursor:pointer;padding:10px 14px}
+.opt:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.proph{margin-top:18px;padding:24px 22px;border-radius:18px;background:#F6EEDF;color:#2A2620;text-align:center;border:3px double #8A6FC0}
+.proph .t{font-family:Fraunces,Georgia,serif;font-size:26px;font-weight:600;color:#4B3480}
+.proph p{margin:10px 0 0;font-size:17px}
+.proph .sig{margin-top:12px;font-family:Caveat,cursive;font-size:28px;color:#4B3480}
+/* puzzle */
+.pz{display:grid;gap:2px;margin:14px 0;width:100%;background:#10241A;border-radius:12px;overflow:hidden;transition:gap .4s}
+.pz.done{gap:0}
+.pt{border:0;padding:0;cursor:pointer;background-repeat:no-repeat;min-height:0;position:relative}
+.pt.sel{outline:4px solid var(--gold);outline-offset:-4px;z-index:1}
+.pt:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.pz.done .pt{cursor:default}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.gal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+.gal .ph{aspect-ratio:1;border-radius:10px;font-size:13px;padding:8px}
+.songs{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:8px}
+.songs li{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--bg2)}
+.songs span{color:var(--muted);font-size:14px;white-space:nowrap}
+.steps{margin:14px 0 0;padding-left:22px}
+.steps li{margin-bottom:8px}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.field input{font:inherit;font-size:18px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 14px;text-transform:uppercase;letter-spacing:.1em}
+.field input:focus-visible{outline:3px solid var(--gold)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;z-index:20;background:#10241A;color:var(--paper);padding:12px 18px;border-radius:12px;font-size:14px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="gate" id="gate">
+  <form class="gate-box" id="gateForm">
+    <div class="eyebrow">Ściśle tajne</div>
+    <h1 style="margin:6px 0 10px">Lesbijski kalendarz adwentowy</h1>
+    <p class="lead">Ten kalendarz jest tylko dla jednej osoby. Wpisz hasło, żeby wejść.</p>
+    <label for="gateIn" class="field" style="margin-top:0">Hasło</label>
+    <div class="field" style="margin-top:6px"><input id="gateIn" type="password" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+    <button class="btn" type="submit">Wejdź</button>
+    <p class="hint" id="gateErr" aria-live="polite" style="min-height:20px"></p>
+  </form>
+</div>
+<main class="wrap" id="app">
+  <div class="preview-bar" role="status"><span>Tryb podglądu: wszystkie drzwi otwarte</span><span><button type="button" id="resetPreview">Resetuj</button><button type="button" id="exitPreview">Wyłącz</button></span></div>
+  <div class="eyebrow">Z Polski do Nowej Zelandii</div>
+  <h1 id="title">Lesbijski kalendarz adwentowy</h1>
+  <p class="lead">Za każdymi drzwiami kawałek domu. Nowe drzwi otwierają się każdego ranka czasu nowozelandzkiego.</p>
+  <div class="pill" id="status"></div>
+  <div class="grid" id="grid"></div>
+  <button type="button" class="secret" id="secretBtn" hidden></button>
+  <p class="foot">Niech moc nożycowania będzie z tobą w te święta. Merry Christmas</p>
+</main>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="wrap">
+    <div class="top">
+      <button type="button" class="back" id="backBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Wszystkie drzwi</button>
+      <span class="dn" id="sheetNum"></span>
+    </div>
+    <div id="sheetBody"></div>
+  </div>
+</section>
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+{
+/* =====================================================================
+   TREŚĆ KALENDARZA — tu podmieniamy filmiki, zdjęcia i teksty.
+   Pliki wrzucamy do folderu media/, np. video: 'media/kuba.mp4'.
+   Puste pole '' = pokazuje się miejsce na treść ("wkrótce").
+   ===================================================================== */
+let OD = '', YEAR = 2026, FRIENDS = [], DOORS = [], SECRET = {};
+const blank = () => [];
+const ENC = {"salt":"Rw33Fds6mvl4cQ6kXrPOgw==","iter":250000,"content":"3df62ef45af71c2b18e2.bin","loc":{"3df62ef45af71c2b18e2.bin":1,"1cc3038a2dc4a45f233d.bin":1,"0b383bea480043dd97eb-0.bin":1,"45e4f23ca43185c9d4f0-0.bin":1,"45e4f23ca43185c9d4f0-1.bin":1,"15e32153985fc8c2e0ab.bin":1,"3e68acfe9f509e6cb399.bin":1,"47d3acd17bd9c5359bd7.bin":1,"4532d14795454b8b8e42.bin":1,"4d9589db9c0a41b03b74.bin":1,"0b383bea480043dd97eb-1.bin":1,"44220cadb83052603a69.bin":1,"0652e8c9dea21835a95a.bin":1,"7e99581f2fa10b821f47-1.bin":2,"749dd87868dbf9b12279.bin":2,"7e1790576d4d079fcb40.bin":2,"74577af0f1051e842a91.bin":2,"754ccdb08d61df57f6c5.bin":2,"51df8c89811d7dbb0da4-0.bin":2,"51df8c89811d7dbb0da4-1.bin":2,"6a076f581c6b232284aa.bin":2,"7a52d39084c0e7aebd81.bin":2,"7e99581f2fa10b821f47-0.bin":2,"5f0662e72c1dbbdc4909.bin":2,"6362785d5a9045d081bf.bin":2,"522f9481130327a29bde.bin":2,"9643e87fff90af838658-0.bin":3,"7e99581f2fa10b821f47-2.bin":3,"98323a91d73d7f1caab9.bin":3,"831f2544c36c13d5ee86.bin":3,"7e99581f2fa10b821f47-3.bin":3,"89f29b3eb53f10dc358b.bin":3,"9e13d00479c6c30ba581.bin":3,"9643e87fff90af838658-1.bin":3,"864b43df3997ee024bb8.bin":3,"aa763a75412482222f6e-2.bin":4,"aa763a75412482222f6e-0.bin":4,"aa763a75412482222f6e-1.bin":4,"aa763a75412482222f6e-3.bin":4,"b1ef7fc03eef405bec49-0.bin":4,"d41a44cee50d8de5a3f2-1.bin":5,"b2b7e61ffebab852ad04.bin":5,"d41a44cee50d8de5a3f2-0.bin":5,"ba5404da3dd30ce16a23-1.bin":5,"b2cba089b612932b6e8b.bin":5,"b1ef7fc03eef405bec49-1.bin":5,"ba5404da3dd30ce16a23-0.bin":5,"b1ef7fc03eef405bec49-2.bin":5,"d41a44cee50d8de5a3f2-2.bin":6}};
+
+/* ===================================================================== */
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const IC = {
+  play:'<circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/>',
+  letter:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  gift:'<rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12M12 9c-2-4-6-4-6-1.5S10 9 12 9zm0 0c2-4 6-4 6-1.5S14 9 12 9z"/>',
+  cards:'<rect x="3" y="6" width="11" height="15" rx="2"/><path d="M10 3h9a2 2 0 0 1 2 2v13"/>',
+  photo:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
+  star:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  sparkle:'<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M18 6l-3 3M9 15l-3 3"/>',
+  crystal:'<circle cx="12" cy="10" r="6"/><path d="M7 20h10M8.5 16.5L7 20M15.5 16.5L17 20"/>',
+  music:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+  back:'<path d="M15 6l-6 6 6 6"/>',
+  fwd:'<path d="M9 6l6 6-6 6"/>'
+};
+const icon = (k, s) => '<svg width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>';
+
+/* ---------- daty: czas nowozelandzki ---------- */
+const nzToday = () => {
+  try { return new Intl.DateTimeFormat('en-CA', { timeZone:'Pacific/Auckland', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+  catch (e) { const d = new Date(Date.now() + 13 * 3600e3); return d.toISOString().slice(0, 10); }
+};
+const doorDate = (n) => YEAR + '-12-' + pad(n);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+let preview = false;
+try { preview = location.hash === '#podglad' || sessionStorage.getItem('wera-preview') === '1'; } catch (e) { preview = location.hash === '#podglad'; }
+const setPreview = (on) => {
+  preview = on;
+  try { on ? sessionStorage.setItem('wera-preview', '1') : sessionStorage.removeItem('wera-preview'); } catch (e) {}
+  document.body.classList.toggle('preview', on);
+  render();
+};
+
+const isOpen = (n) => preview || nzToday() >= doorDate(n);
+let seen = store.get('wera-seen', []);
+const markSeen = (n) => { if (!seen.includes(n)) { seen.push(n); store.set('wera-seen', seen); } };
+
+/* ---------- zapisywanie plików ---------- */
+let DL = null;
+try { if (window.claude && claude.use) claude.use('downloads').then(n => { DL = n; }).catch(() => {}); } catch (e) {}
+const toast = (msg) => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2600); };
+async function saveFile(url, name) {
+  if (DL) {
+    try { const r = await fetch(url); const b = await r.blob(); await DL.save({ filename: name, data: b }); toast('Zapisano!'); }
+    catch (e) { if (!e || e.code !== 'declined') toast('Nie udało się zapisać. Spróbuj jeszcze raz.'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+const NAMES = {};
+const fileName = (url) => NAMES[url] || String(url).split('/').pop() || 'plik';
+const saveBtn = (url, label, cls) => url ? '<button type="button" class="' + (cls || 'btn') + '" data-save="' + esc(url) + '">' + icon('down', 20) + esc(label) + '</button>' : '';
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/* ---------- siatka drzwi ---------- */
+function render() {
+  const today = nzToday();
+  const first = doorDate(1), last = doorDate(24);
+  const st = $('#status');
+  if (today < first) { const d = daysBetween(today, first); st.textContent = 'Pierwsze drzwi otworzą się za ' + d + (d === 1 ? ' dzień' : ' dni'); }
+  else if (today <= last) { const day = Number(today.slice(8, 10)); const left = 24 - day; st.textContent = 'Dziś: ' + day + ' grudnia · ' + (left === 0 ? 'Wigilia!' : 'zostało ' + left + ' drzwi'); }
+  else st.textContent = 'Wesołych Świąt!';
+
+  $('#grid').innerHTML = DOORS.map(d => {
+    const open = isOpen(d.n), isToday = doorDate(d.n) === today && !seen.includes(d.n);
+    const ic = d.icon || 'play';
+    if (!open) return '<button type="button" class="door' + (d.special ? ' special' : '') + '" data-n="' + d.n + '" aria-label="Drzwi ' + d.n + ', otworzą się ' + d.n + ' grudnia"><span class="num">' + d.n + '</span><span class="lk">' + icon('lock', 12) + '</span></button>';
+    if (isToday) return '<button type="button" class="door today" data-n="' + d.n + '" aria-label="Drzwi ' + d.n + ', nowe dzisiaj"><span class="num">' + d.n + '</span><small>Otwórz</small></button>';
+    return '<button type="button" class="door open" data-n="' + d.n + '" aria-label="Drzwi ' + d.n + (seen.includes(d.n) ? ', otwarte' : ', nowe') + '"><span class="num">' + d.n + '</span>' + (seen.includes(d.n) ? '' : '<span class="dot"></span>') + icon(ic, 26) + '</button>';
+  }).join('');
+
+  const unlocked = preview || store.get('wera-secret', false);
+  $('#secretBtn').innerHTML = icon(unlocked ? 'star' : 'lock', 18) + (unlocked ? 'Sekretne drzwi: Zarejestrowana!' : 'Sekretne drzwi');
+}
+
+/* ---------- arkusz z treścią ---------- */
+const sheet = $('#sheet'), body = $('#sheetBody');
+let lastFocus = null;
+function openSheet(html, num, variant) {
+  lastFocus = document.activeElement;
+  body.innerHTML = html;
+  $('#sheetNum').textContent = num;
+  sheet.dataset.v = variant || '';
+  sheet.scrollTop = 0;
+  sheet.classList.add('show');
+  document.body.classList.add('locked-scroll');
+  setTimeout(() => $('#backBtn').focus(), 50);
+}
+function closeSheet() {
+  sheet.classList.remove('show');
+  document.body.classList.remove('locked-scroll');
+  body.querySelectorAll('video').forEach(v => v.pause());
+  render();
+  if (lastFocus) lastFocus.focus();
+}
+$('#backBtn').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('show')) closeSheet(); });
+
+const head = (eyebrow, title, intro) => '<div class="eyebrow">' + esc(eyebrow) + '</div><h2 id="sheetTitle">' + esc(title) + '</h2>' + (intro ? '<p class="lead" style="color:inherit;opacity:.85">' + esc(intro) + '</p>' : '');
+const videoBlock = (src, who) => src
+  ? '<video class="vid" src="' + esc(src) + '" controls playsinline preload="metadata"></video>' + saveBtn(src, 'Zapisz na telefonie') +
+    '<p class="hint">' + (isIOS ? 'Na iPhonie film trafi do aplikacji Pliki. Stamtąd: Udostępnij → Zapisz wideo.' : 'Film zapisze się na twoim telefonie, możesz go oglądać zawsze, nawet bez internetu.') + '</p>'
+  : '<div class="ph v">Tu pojawi się filmik' + (who ? ' od ' + esc(who) : '') + '</div>';
+const photoOrPh = (src, label) => src ? '<img src="' + esc(src) + '" alt="' + esc(label) + '" loading="lazy">' : '';
+
+const VIEWS = {
+  welcome: d => head('Drzwi 1', d.title) +
+    '<div class="paper hand">' + d.letter.map(p => '<p>' + esc(p) + '</p>').join('') + '<div class="sign">' + esc(d.sign) + '</div></div>' +
+    (d.video ? '<div style="margin-top:18px">' + videoBlock(d.video) + '</div>' : ''),
+  birthday: d => head('2 grudnia', d.title, d.intro) + videoBlock(d.video, 'wszystkich') +
+    (d.playlist ? '<div class="pl"><h3>' + esc(d.playlist.title) + '</h3><p>' + esc(d.playlist.text) + '</p><a class="btn" href="' + esc(d.playlist.url) + '" target="_blank" rel="noopener">' + icon('music', 20) + 'Otwórz playlistę w Spotify</a></div>' : '') +
+    '<div class="prize" style="margin-top:22px"><h3>' + esc(d.gift.title) + '</h3><p style="white-space:pre-line">' + (d.gift.text ? esc(d.gift.text) : 'Prezent jest w drodze. Wkrótce się dowiesz!') + '</p></div>',
+  video: d => head(d.eyebrow || 'Wideo', d.title || ('Życzenia od ' + d.fromGen)) + videoBlock(d.video, d.fromGen),
+  notes: d => head(d.icon === 'photo' ? 'Zdjęcia i wspomnienia' : 'Od nas dla ciebie', d.title, d.intro) +
+    '<div class="items">' + d.items.map(it => '<div class="item">' + (it.video ? '<video class="vid" style="border-radius:0" src="' + esc(it.video) + '" controls playsinline preload="metadata"></video>' : '') + (it.photo ? photoOrPh(it.photo, it.who) : (d.icon === 'photo' ? '<div class="ph p">Zdjęcie od: ' + esc(it.who) + '</div>' : '')) +
+      '<div class="tx"><div class="who">' + esc(it.who) + '</div><p>' + (it.text ? esc(it.text) : '<span style="opacity:.55">Tu pojawi się tekst.</span>') + '</p></div>' +
+      (it.photo || it.video ? '<div class="sv">' + (it.photo ? saveBtn(it.photo, 'Zapisz zdjęcie', 'mini') : '') + (it.video ? saveBtn(it.video, 'Zapisz filmik', 'mini') : '') + '</div>' : '') + '</div>').join('') + '</div>',
+  memory: d => head('Gra', d.title, d.intro) + '<div class="stat"><span id="mMoves">Ruchy: 0</span><span id="mPairs"></span></div><div class="mem" id="mem"></div>' +
+    '<div class="prize" id="mPrize" hidden><h3>Wszystkie pary znalezione!</h3><p>' + (d.prize ? esc(d.prize) : 'Twoja nagroda: wkrótce się dowiesz!') + '</p></div><button type="button" class="btn ghost" id="mAgain" hidden>Zagraj jeszcze raz</button>',
+  runner: d => head('Gra', d.title, d.intro) +
+    '<div class="rn"><canvas id="rnc" aria-label="Gra: ucieknij ochroniarzowi"></canvas>' +
+    '<div class="rn-over" id="rnOver"><button type="button" class="btn" id="rnStart">Start</button></div></div>' +
+    '<div class="rn-ctl"><button type="button" class="btn ghost" id="rnL" aria-label="W lewo">' + icon('back', 22) + '</button><button type="button" class="btn ghost" id="rnR" aria-label="W prawo">' + icon('fwd', 22) + '</button></div>' +
+    '<div id="rnEnd"></div>',
+  mask: d => head('Gra', d.title, d.intro) +
+    '<div class="rn"><canvas id="mkc" aria-label="Gra: znajdź maskę na oczy w ciemnym pokoju"></canvas>' +
+    '<div class="rn-over" id="mkOver"><button type="button" class="btn" id="mkStart">Zgaś światło</button></div></div>' +
+    '<div id="mkEnd"></div>',
+  fortune: d => head(d.eyebrow, d.title) +
+    '<img class="fimg" src="' + esc(d.image) + '" alt="' + esc(d.name) + ' przy kryształowej kuli">' +
+    '<div class="chat" id="chat" aria-live="polite"></div><div class="opts" id="opts"></div>' +
+    '<div id="fEnd" hidden><div class="proph"><div class="t">Przepowiednia</div><p>' + esc(d.prophecy) + '</p><div class="sig">' + esc(d.name) + '</div></div>' +
+    (d.video ? '<div style="margin-top:18px">' + videoBlock(d.video) + '</div>' : '') +
+    '<button type="button" class="btn ghost" id="fAgain">Zapytaj kulę jeszcze raz</button></div>',
+  puzzle: d => head('Puzzle', d.title, d.intro) +
+    '<div class="stat"><span id="pMoves">Ruchy: 0</span><span id="pOk"></span></div>' +
+    '<div class="pz" id="pz" style="grid-template-columns:repeat(' + d.cols + ',minmax(0,1fr));grid-template-rows:repeat(' + d.rows + ',minmax(0,1fr));aspect-ratio:' + (d.ratio || '4/5') + '"></div>' +
+    '<div class="prize" id="pPrize" hidden><h3>Ułożone!</h3><p>' + esc(d.prize) + '</p></div>' +
+    '<div id="pSave" hidden>' + saveBtn(d.image, 'Zapisz obrazek') + '</div>' +
+    (d.letter ? '<div class="paper hand" id="pLetter" hidden style="margin-top:22px">' + d.letter.map(p => '<p>' + esc(p) + '</p>').join('') + '<div class="sign">' + esc(d.sign) + '</div></div>' : '') +
+    '<button type="button" class="btn ghost" id="pAgain" hidden>Ułóż jeszcze raz</button>',
+  whosaid: d => head('Gra', d.title, d.intro) +
+    (d.song ? '<p class="hint" style="text-align:left;margin:0">' + esc(d.song.note) + '</p><a class="btn" style="margin-bottom:8px" href="' + esc(d.song.url) + '" target="_blank" rel="noopener">' + icon('music', 20) + esc(d.song.label) + '</a>' : '') +
+    '<div id="ws"></div>',
+  scratch: d => head('Niespodzianka', d.title, d.intro) +
+    '<div class="scr" id="scr"><div class="cert"><div class="t">Oficjalny certyfikat</div><h3>Najlepsza fizjoterapeutka na półkuli południowej</h3><div class="nm2">Wera</div>' +
+    '<p>Niniejszym zaświadczamy, że magiczne ręce Wery naprawiają każde plecy, kolana i humory. Ważny bezterminowo, we wszystkich krajach świata.</p><div class="seal">Grudzień<br>' + YEAR + '</div>' +
+    '<p style="font-family:Caveat,cursive;font-size:22px">Podpisano: Ewa Drzyzga</p></div><canvas id="scrc" aria-label="Złota warstwa do zdrapania"></canvas></div>' +
+    '<div id="certSave" hidden>' + saveBtn(d.cert, 'Zapisz certyfikat') + '</div>',
+  playlist: d => head('Muzyka', d.title, d.intro) +
+    (d.spotify ? '<a class="btn" href="' + esc(d.spotify) + '" target="_blank" rel="noopener">' + icon('music', 20) + 'Otwórz playlistę w Spotify</a>' : '<div class="ph" style="padding:16px">Tu pojawi się link do playlisty</div>') +
+    '<ul class="songs">' + (d.songs.length ? d.songs.map(s => '<li><b>' + esc(s.title) + '</b><span>' + esc(s.who) + '</span></li>').join('') : '') + '</ul>',
+  soon: d => head('Drzwi 20', d.title) + '<div class="ph v" style="aspect-ratio:4/3">Niespodzianka jest w drodze</div>',
+  capsule: d => head('Wyzwanie', d.title) +
+    '<div class="paper caps">' + d.paras.map((p, i) => (i === d.photoAfter && d.photo ? '<img class="cimg" src="' + esc(d.photo) + '" alt="Wera w ogrodzie botanicznym">' : '') + '<p>' + esc(p) + '</p>').join('') +
+    '<div class="addr">' + d.address.map(esc).join('<br>') + '</div><p>' + esc(d.outro) + '</p></div>',
+  gallery: d => head('Kolaż na Wigilię', d.title, d.intro) +
+    '<div class="gal">' + (d.photos.length ? d.photos.map((p, i) => '<img src="' + esc(p) + '" alt="Zdjęcie ' + (i + 1) + '" loading="lazy">').join('') : Array.from({ length: 6 }, (_, i) => '<div class="ph">Zdjęcie ' + (i + 1) + '</div>').join('')) + '</div>' +
+    (d.photos.length ? d.photos.map((p, i) => saveBtn(p, 'Zapisz zdjęcie ' + (i + 1), 'mini')).join(' ') : ''),
+  xmas: d => head('Wigilia', d.title, d.intro) + (d.photo ? photoOrPh(d.photo, 'Nasza Wigilia').replace('<img', '<img style="width:100%;border-radius:18px"') + saveBtn(d.photo, 'Zapisz zdjęcie') : '<div class="ph p">Zdjęcie z naszej Wigilii pojawi się dziś wieczorem</div>')
+};
+
+let opening = false;
+async function openDoor(n) {
+  const d0 = DOORS.find(x => x.n === n);
+  if (!d0) return;
+  if (!isOpen(n)) { toast('Te drzwi otworzą się ' + n + ' grudnia. Cierpliwości!'); return; }
+  if (opening) return; opening = true;
+  let d;
+  try { if (ENC) toast('Otwieram drzwi…'); d = await resolveMedia(d0); }
+  catch (e) { opening = false; toast('Nie udało się otworzyć drzwi. Sprawdź internet i spróbuj jeszcze raz.'); return; }
+  opening = false;
+  markSeen(n);
+  openSheet(VIEWS[d.type](d), 'Drzwi ' + n, d.v || (d.type === 'welcome' || d.type === 'capsule' ? 'paper' : d.type === 'birthday' ? 'red' : ''));
+  if (d.type === 'memory') mountMemory(d);
+  if (d.type === 'whosaid') mountWhoSaid(d);
+  if (d.type === 'puzzle') mountPuzzle(d);
+  if (d.type === 'fortune') mountFortune(d);
+  if (d.type === 'runner') mountRunner(d);
+  if (d.type === 'mask') mountMask(d);
+  if (d.type === 'scratch') mountScratch();
+}
+
+/* ---------- memory ---------- */
+function mountMemory(d) {
+  const faces = (d.photos.length ? d.photos.slice(0, 10) : Array.from({ length: 8 }, (_, i) => '')).map((p, i) => ({ id: i, p }));
+  let deck, up, moves, found, busy;
+  const start = () => {
+    deck = shuffle(faces.concat(faces)); up = []; moves = 0; found = 0; busy = false;
+    $('#mPrize').hidden = true; $('#mAgain').hidden = true;
+    $('#mem').innerHTML = deck.map((c, i) => '<button type="button" class="card" data-i="' + i + '" aria-label="Karta ' + (i + 1) + '"><span class="in"><span class="b">' + icon('star', 22) + '</span><span class="f">' + (c.p ? '<img src="' + esc(c.p) + '" alt="">' : (c.id + 1)) + '</span></span></button>').join('');
+    upd();
+  };
+  const upd = () => { $('#mMoves').textContent = 'Ruchy: ' + moves; $('#mPairs').textContent = 'Pary: ' + found + ' / ' + faces.length; };
+  $('#mem').addEventListener('click', e => {
+    const b = e.target.closest('.card'); if (!b || busy || b.classList.contains('up') || b.classList.contains('done')) return;
+    b.classList.add('up'); up.push(b);
+    if (up.length < 2) return;
+    moves++; const [a, c] = up; up = [];
+    if (deck[a.dataset.i].id === deck[c.dataset.i].id) {
+      a.classList.add('done'); c.classList.add('done'); found++;
+      if (found === faces.length) { $('#mPrize').hidden = false; $('#mAgain').hidden = false; setTimeout(() => $('#mPrize').scrollIntoView({ behavior:'smooth', block:'center' }), 450); }
+    } else { busy = true; setTimeout(() => { a.classList.remove('up'); c.classList.remove('up'); busy = false; }, 900); }
+    upd();
+  });
+  $('#mAgain').addEventListener('click', start);
+  start();
+}
+
+/* ---------- gra: gdzie jest moja maska ---------- */
+function mountMask(d) {
+  const cv = $('#mkc'), ctx = cv.getContext('2d'), over = $('#mkOver'), end = $('#mkEnd');
+  const W = 360, H = 540, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  let lx = W / 2, ly = H / 2, mask, junk, found, anger, rate, running = false, raf = 0, last = 0, flash = 0, flashTxt = '';
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+  const JUNK = ['#E8590C', '#3B5BDB', '#0CA678', '#F2C66D', '#C2255C', '#868E96', '#FFFFFF'];
+  const place = () => {
+    mask = { x: rnd(40, W - 40), y: rnd(235, H - 35), a: rnd(-0.6, 0.6) };
+    junk = Array.from({ length: 18 }, () => ({ x: rnd(20, W - 20), y: rnd(235, H - 20), w: rnd(14, 34), h: rnd(8, 20), a: rnd(0, 3), c: JUNK[Math.floor(Math.random() * JUNK.length)], k: Math.random() < 0.4 ? 'o' : 'r' }));
+  };
+  const drawRoom = () => {
+    ctx.fillStyle = '#4A5A7A'; ctx.fillRect(0, 0, W, 300);
+    ctx.fillStyle = '#7A5534'; ctx.fillRect(0, 300, W, H - 300);
+    ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 2; for (let y = 320; y < H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.fillStyle = '#1C2B4A'; rr(230, 60, 90, 110, 6); ctx.fill(); ctx.fillStyle = '#F6EEDF'; ctx.beginPath(); ctx.arc(290, 95, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#C9B79A'; ctx.lineWidth = 4; ctx.strokeRect(230, 60, 90, 110); ctx.beginPath(); ctx.moveTo(275, 60); ctx.lineTo(275, 170); ctx.stroke();
+    ctx.fillStyle = '#B5655A'; rr(60, 380, 240, 120, 30); ctx.fill();
+    ctx.fillStyle = '#5B3A22'; rr(20, 230, 190, 30, 6); ctx.fill();
+    ctx.fillStyle = '#F3D9E1'; rr(26, 250, 178, 120, 10); ctx.fill();
+    ctx.fillStyle = '#E7A9BC'; for (let i = 0; i < 9; i++) { ctx.beginPath(); ctx.arc(45 + (i % 3) * 60, 290 + Math.floor(i / 3) * 30, 7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#FFFFFF'; rr(40, 236, 70, 30, 12); ctx.fill(); rr(118, 236, 70, 30, 12); ctx.fill();
+    ctx.fillStyle = '#6B4A2E'; rr(250, 250, 70, 70, 6); ctx.fill(); ctx.fillStyle = '#F2C66D'; ctx.beginPath(); ctx.moveTo(272, 222); ctx.lineTo(298, 222); ctx.lineTo(304, 248); ctx.lineTo(266, 248); ctx.closePath(); ctx.fill();
+    junk.forEach(j => { ctx.save(); ctx.translate(j.x, j.y); ctx.rotate(j.a); ctx.fillStyle = j.c; if (j.k === 'o') { ctx.beginPath(); ctx.ellipse(0, 0, j.w / 2, j.h / 2, 0, 0, Math.PI * 2); ctx.fill(); } else { ctx.fillRect(-j.w / 2, -j.h / 2, j.w, j.h); } ctx.restore(); });
+    ctx.save(); ctx.translate(mask.x, mask.y); ctx.rotate(mask.a);
+    ctx.strokeStyle = '#E7A9BC'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-26, -2); ctx.quadraticCurveTo(0, -20, 26, -2); ctx.stroke();
+    ctx.fillStyle = '#F7B6C8'; ctx.beginPath(); ctx.ellipse(-10, 2, 13, 9, -0.15, 0, Math.PI * 2); ctx.ellipse(10, 2, 13, 9, 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#2A2620'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-17, 4); ctx.quadraticCurveTo(-10, 8, -4, 4); ctx.moveTo(4, 4); ctx.quadraticCurveTo(10, 8, 17, 4); ctx.stroke();
+    ctx.restore();
+  };
+  const drawDark = () => {
+    const g = ctx.createRadialGradient(lx, ly, 20, lx, ly, 78);
+    g.addColorStop(0, 'rgba(8,10,20,0)'); g.addColorStop(0.7, 'rgba(8,10,20,.35)'); g.addColorStop(1, 'rgba(8,10,20,.97)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  };
+  const drawHud = () => {
+    ctx.fillStyle = 'rgba(30,58,45,.92)'; rr(10, 10, W - 20, 54, 10); ctx.fill();
+    ctx.fillStyle = '#F6EEDF'; ctx.font = '600 15px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Maski: ' + found + ' / ' + d.rounds, 22, 32);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#F2C66D'; ctx.fillText('Wkurwometr', W - 22, 32);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(22, 42, W - 44, 10, 5); ctx.fill();
+    ctx.fillStyle = anger > 0.7 ? '#FF6B5B' : '#F2C66D'; rr(22, 42, Math.max(6, (W - 44) * Math.min(1, anger)), 10, 5); ctx.fill();
+    if (flash > 0) { ctx.globalAlpha = Math.min(1, flash * 2); ctx.fillStyle = '#F6EEDF'; ctx.font = '700 22px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(flashTxt, W / 2, H / 2); ctx.globalAlpha = 1; }
+  };
+  const draw = () => { drawRoom(); if (running) drawDark(); drawHud(); };
+  const frame = (now) => {
+    if (!cv.isConnected) { running = false; return; }
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    anger += rate * dt; flash = Math.max(0, flash - dt);
+    if (anger >= 1) { lose(); return; }
+    draw(); raf = requestAnimationFrame(frame);
+  };
+  const stop = () => { running = false; cancelAnimationFrame(raf); };
+  const lose = () => {
+    stop(); anger = 1; draw();
+    end.innerHTML = '<div class="prize" style="margin-top:14px"><h3>Nie mogę spać, wszystko mnie wkurwia!</h3><p>Maski znalezione: ' + found + ' / ' + d.rounds + '. Zaplataj warkocze i spróbuj jeszcze raz.</p></div>';
+    over.hidden = false; $('#mkStart').textContent = 'Spróbuj jeszcze raz';
+    setTimeout(() => end.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+  };
+  const win = () => {
+    stop(); draw();
+    end.innerHTML = '<div class="prize" style="margin-top:14px"><h3>Wszystkie maski znalezione!</h3><p>Warkocze zaplecione, maska na oczach, ciemno jak trzeba. Dobranoc, Wera!</p></div>';
+    over.hidden = false; $('#mkStart').textContent = 'Zagraj jeszcze raz';
+    setTimeout(() => end.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+  };
+  const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+  cv.addEventListener('pointermove', e => { if (!running) return; [lx, ly] = pos(e); });
+  cv.addEventListener('pointerdown', e => {
+    if (!running) return;
+    const [x, y] = pos(e); lx = x; ly = y;
+    if (Math.hypot(x - mask.x, y - mask.y) < 32) {
+      found++; anger = Math.max(0, anger - 0.45); rate += 0.012; flash = 0.8; flashTxt = 'Jest maska!';
+      if (found >= d.rounds) { win(); return; }
+      place();
+    } else { anger = Math.min(1, anger + 0.06); }
+  });
+  $('#mkStart').addEventListener('click', () => {
+    found = 0; anger = 0; rate = 0.055; flash = 0; lx = W / 2; ly = H / 2; place(); end.innerHTML = '';
+    over.hidden = true; running = true; last = performance.now(); raf = requestAnimationFrame(frame);
+  });
+  found = 0; anger = 0; place(); draw();
+}
+
+/* ---------- gra: ucieknij ochroniarzowi ---------- */
+function mountRunner(d) {
+  const cv = $('#rnc'), ctx = cv.getContext('2d'), over = $('#rnOver'), end = $('#rnEnd');
+  const W = 360, H = 540, dpr = window.devicePixelRatio || 1;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  const face = new Image(); face.src = d.face;
+  const LANES = [W / 6, W / 2, W * 5 / 6], PY = H - 90;
+  const ITEMS = [['Szminka', '#D6336C'], ['Słuchawki', '#3B5BDB'], ['Kredka', '#6741D9'], ['Maseczka', '#0CA678'], ['Makrela', '#E8590C'], ['Perfumy', '#C2255C'], ['Krem', '#1098AD']];
+  let lane, objs, score, speed, t, spawnT, last, running = false, raf = 0, best = store.get('wera-runner-best', 0), shake = 0;
+  const reset = () => { lane = 1; objs = []; score = 0; speed = 190; t = 0; spawnT = 0; shake = 0; end.innerHTML = ''; };
+  const spawn = () => {
+    const ln = Math.floor(Math.random() * 3), r = Math.random();
+    let kind = r < 0.3 + Math.min(score, 25) * 0.008 ? 'guard' : r > 0.93 ? 'promo' : 'item';
+    if (kind === 'guard' && objs.filter(o => o.y < 120 && o.kind === 'guard').length >= 2) kind = 'item';
+    const it = ITEMS[Math.floor(Math.random() * ITEMS.length)];
+    objs.push({ ln, y: -40, kind, label: it[0], col: it[1] });
+  };
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); };
+  const drawBg = () => {
+    ctx.fillStyle = '#EDE6D6'; ctx.fillRect(0, 0, W, H);
+    const off = (t * speed) % 60;
+    ctx.fillStyle = '#E2D8C3';
+    for (let y = -60 + off; y < H; y += 60) for (let x = 0; x < W; x += 60) if (((x / 60) + Math.round((y - off) / 60)) % 2 === 0) ctx.fillRect(x, y, 60, 60);
+    ctx.fillStyle = 'rgba(30,58,45,.12)'; ctx.fillRect(W / 3 - 1, 0, 2, H); ctx.fillRect(W * 2 / 3 - 1, 0, 2, H);
+    ctx.fillStyle = '#8B5A2B'; ctx.fillRect(0, 0, 10, H); ctx.fillRect(W - 10, 0, 10, H);
+    for (let y = -40 + (t * speed) % 40; y < H; y += 40) { ctx.fillStyle = ['#C8382F', '#F2C66D', '#3B5BDB', '#0CA678'][Math.abs(Math.round(y)) % 4]; ctx.fillRect(2, y + 8, 6, 22); ctx.fillRect(W - 8, y + 20, 6, 14); }
+  };
+  const drawItem = (o) => {
+    const x = LANES[o.ln];
+    if (o.kind === 'guard') {
+      ctx.fillStyle = '#1F2A44'; rr(x - 27, o.y - 6, 54, 46, 10); ctx.fill();
+      ctx.fillStyle = '#F1C8A8'; ctx.beginPath(); ctx.arc(x, o.y - 18, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1F2A44'; rr(x - 17, o.y - 36, 34, 12, 4); ctx.fill(); ctx.fillRect(x - 20, o.y - 26, 40, 4);
+      ctx.fillStyle = '#222'; ctx.fillRect(x - 9, o.y - 20, 18, 4);
+      ctx.fillStyle = '#F2C66D'; ctx.font = '700 9px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('OCHRONA', x, o.y + 22);
+    } else if (o.kind === 'promo') {
+      ctx.fillStyle = '#C8382F'; ctx.beginPath(); ctx.arc(x, o.y, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#F2C66D'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '700 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('3 za 0', x, o.y + 5);
+    } else {
+      ctx.fillStyle = o.col; rr(x - 34, o.y - 18, 68, 36, 9); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.fillText(o.label, x, o.y + 4);
+    }
+  };
+  const drawPlayer = () => {
+    const x = LANES[lane] + (shake ? Math.sin(t * 60) * 4 : 0);
+    ctx.fillStyle = '#C8382F'; rr(x - 26, PY + 20, 52, 30, 6); ctx.fill();
+    ctx.strokeStyle = '#8E1F19'; ctx.lineWidth = 2; for (let i = -18; i <= 18; i += 9) { ctx.beginPath(); ctx.moveTo(x + i, PY + 24); ctx.lineTo(x + i, PY + 46); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(x - 20, PY + 22); ctx.quadraticCurveTo(x, PY - 2, x + 20, PY + 22); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(x, PY - 14, 30, 0, Math.PI * 2); ctx.closePath();
+    ctx.fillStyle = '#F6EEDF'; ctx.fill(); ctx.clip();
+    if (face.complete && face.naturalWidth) ctx.drawImage(face, x - 30, PY - 44, 60, 60);
+    ctx.restore(); ctx.strokeStyle = '#F2C66D'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, PY - 14, 30, 0, Math.PI * 2); ctx.stroke();
+  };
+  const drawHud = () => {
+    ctx.fillStyle = 'rgba(30,58,45,.88)'; rr(10, 10, W - 20, 36, 10); ctx.fill();
+    ctx.fillStyle = '#F6EEDF'; ctx.font = '600 15px Inter, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('Fanty: ' + score + ' / ' + d.goal, 22, 34);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#F2C66D'; ctx.fillText('Rekord: ' + best, W - 22, 34);
+  };
+  const frame = (now) => {
+    if (!cv.isConnected) { running = false; return; }
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; t += dt;
+    spawnT -= dt; if (spawnT <= 0) { spawn(); spawnT = Math.max(0.42, 0.95 - score * 0.017); }
+    objs.forEach(o => { o.y += speed * dt; });
+    for (const o of objs) {
+      if (o.ln === lane && Math.abs(o.y - (PY - 10)) < 38 && !o.hit) {
+        o.hit = true;
+        if (o.kind === 'guard') { caught(); return; }
+        score += o.kind === 'promo' ? 3 : 1; speed += o.kind === 'promo' ? 12 : 6;
+      }
+    }
+    objs = objs.filter(o => !o.hit && o.y < H + 50);
+    drawBg(); objs.forEach(drawItem); drawPlayer(); drawHud();
+    if (score >= d.goal) { won(); return; }
+    raf = requestAnimationFrame(frame);
+  };
+  const finish = () => { running = false; cancelAnimationFrame(raf); if (score > best) { best = score; store.set('wera-runner-best', best); } };
+  const caught = () => {
+    shake = 1; drawBg(); objs.forEach(drawItem); drawPlayer(); drawHud(); finish();
+    end.innerHTML = '<div class="mug"><div class="mug-h"><img src="' + esc(d.mugshot) + '" alt="Wera na zapleczu"></div><div class="mug-tag">Zaplecze · Albert Heijn · Fanty: ' + score + '</div></div>' +
+      '<div class="prize" style="margin-top:14px"><h3>Złapana!</h3><p>Fotka na zapleczu zrobiona. Ochroniarzom powiedziałaś: „Jestem kleptomanką!”</p></div>';
+    over.hidden = false; $('#rnStart').textContent = 'Spróbuj jeszcze raz';
+    setTimeout(() => end.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+  };
+  const won = () => {
+    finish();
+    end.innerHTML = '<div class="prize" style="margin-top:14px"><h3>Uciekłaś z łupem!</h3><p>' + d.goal + ' fantów i ani jednej fotki na zapleczu. Mistrzyni promocji „3 za 0”.</p></div>';
+    over.hidden = false; $('#rnStart').textContent = 'Zagraj jeszcze raz';
+    setTimeout(() => end.scrollIntoView({ behavior:'smooth', block:'start' }), 200);
+  };
+  const start = () => { reset(); over.hidden = true; running = true; last = performance.now(); raf = requestAnimationFrame(frame); };
+  const move = (dir) => { if (running) lane = Math.max(0, Math.min(2, lane + dir)); };
+  $('#rnStart').addEventListener('click', start);
+  $('#rnL').addEventListener('click', () => move(-1));
+  $('#rnR').addEventListener('click', () => move(1));
+  cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); move(e.clientX - r.left < r.width / 2 ? -1 : 1); });
+  const key = (e) => { if (!cv.isConnected) { document.removeEventListener('keydown', key); return; } if (e.key === 'ArrowLeft') { move(-1); e.preventDefault(); } if (e.key === 'ArrowRight') { move(1); e.preventDefault(); } };
+  document.addEventListener('keydown', key);
+  reset(); face.onload = () => { drawBg(); drawPlayer(); drawHud(); }; drawBg(); drawPlayer(); drawHud();
+}
+
+/* ---------- wróżka: czat ---------- */
+function mountFortune(d) {
+  const chat = $('#chat'), opts = $('#opts');
+  const slow = !window.matchMedia || !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise(r => setTimeout(r, slow ? ms : 0));
+  let run = 0;
+  const bubble = (who, text) => {
+    const row = document.createElement('div'); row.className = 'msg ' + who;
+    if (who === 'wr') { const im = document.createElement('img'); im.src = d.avatar; im.alt = ''; row.appendChild(im); }
+    const b = document.createElement('div'); b.className = 'bub'; b.textContent = text; row.appendChild(b);
+    chat.appendChild(row); row.scrollIntoView({ behavior: slow ? 'smooth' : 'auto', block: 'end' });
+    return row;
+  };
+  const typing = async (text, id) => {
+    const row = bubble('wr', '…'); row.classList.add('typing');
+    await wait(700 + Math.min(text.length * 18, 1300));
+    if (id !== run) return false;
+    row.classList.remove('typing'); row.querySelector('.bub').textContent = text; return true;
+  };
+  const step = async (i, id) => {
+    if (i >= d.steps.length) {
+      if (!(await typing('Oto twoja przepowiednia…', id))) return;
+      await wait(500); if (id !== run) return;
+      $('#fEnd').hidden = false; $('#fEnd').scrollIntoView({ behavior: slow ? 'smooth' : 'auto', block: 'start' });
+      return;
+    }
+    const s = d.steps[i];
+    for (const line of s.say) { if (!(await typing(line, id))) return; await wait(250); }
+    opts.innerHTML = s.opts.map((o, k) => '<button type="button" class="opt" data-k="' + k + '">' + esc(o.me) + '</button>').join('');
+    opts.querySelectorAll('.opt').forEach(b => b.addEventListener('click', async () => {
+      const o = s.opts[Number(b.dataset.k)]; opts.innerHTML = '';
+      bubble('me', o.me); await wait(300);
+      if (!(await typing(o.re, id))) return; await wait(400);
+      step(i + 1, id);
+    }));
+  };
+  const start = () => { run++; chat.innerHTML = ''; opts.innerHTML = ''; $('#fEnd').hidden = true; step(0, run); };
+  $('#fAgain').addEventListener('click', () => { start(); chat.scrollIntoView({ behavior:'smooth', block:'start' }); });
+  start();
+}
+
+/* ---------- puzzle ---------- */
+function mountPuzzle(d) {
+  const n = d.cols * d.rows, board = $('#pz');
+  let order, sel, moves;
+  const bgPos = (k) => { const c = k % d.cols, r = Math.floor(k / d.cols); return (c * 100 / (d.cols - 1)) + '% ' + (r * 100 / (d.rows - 1)) + '%'; };
+  const draw = () => {
+    board.innerHTML = order.map((k, i) => '<button type="button" class="pt' + (i === sel ? ' sel' : '') + (k === i ? ' ok' : '') + '" data-i="' + i + '" aria-label="Kawałek ' + (i + 1) + '" style="background-image:url(\'' + esc(d.image) + '\');background-size:' + (d.cols * 100) + '% ' + (d.rows * 100) + '%;background-position:' + bgPos(k) + '"></button>').join('');
+    const good = order.filter((k, i) => k === i).length;
+    $('#pMoves').textContent = 'Ruchy: ' + moves; $('#pOk').textContent = 'Na miejscu: ' + good + ' / ' + n;
+    if (good === n) {
+      board.classList.add('done'); $('#pPrize').hidden = false; $('#pSave').hidden = false; $('#pAgain').hidden = false; if ($('#pLetter')) $('#pLetter').hidden = false;
+      setTimeout(() => $('#pPrize').scrollIntoView({ behavior:'smooth', block:'center' }), 300);
+    }
+  };
+  const start = () => {
+    do { order = shuffle(Array.from({ length: n }, (_, i) => i)); } while (order.filter((k, i) => k === i).length > 2);
+    sel = -1; moves = 0; board.classList.remove('done');
+    $('#pPrize').hidden = true; $('#pSave').hidden = true; $('#pAgain').hidden = true; if ($('#pLetter')) $('#pLetter').hidden = true; draw();
+  };
+  board.addEventListener('click', e => {
+    const b = e.target.closest('.pt'); if (!b || board.classList.contains('done')) return;
+    const i = Number(b.dataset.i);
+    if (sel < 0) { sel = i; }
+    else if (sel === i) { sel = -1; }
+    else { [order[sel], order[i]] = [order[i], order[sel]]; sel = -1; moves++; }
+    draw();
+  });
+  $('#pAgain').addEventListener('click', start);
+  start();
+}
+
+/* ---------- kto to powiedział ---------- */
+function mountWhoSaid(d) {
+  const qs = d.quotes.length ? d.quotes : FRIENDS.slice(0, 8).flatMap(w => [{ text:'Przykładowe powiedzonko', who:w }]);
+  const names = [...new Set((d.people || []).concat(qs.map(q => q.who)))];
+  const order = shuffle(qs);
+  let i = 0, score = 0;
+  const el = $('#ws');
+  const step = () => {
+    if (i >= order.length) {
+      el.innerHTML = '<div class="prize"><h3>' + score + ' / ' + order.length + '</h3><p>' + (score >= order.length * 0.8 ? 'Kobieto, ty znasz nas na pamięć!' : 'Proszę cię, lodzia, spróbuj jeszcze raz') + '</p>' +
+        (d.prize ? '<p style="margin-top:10px"><b>Nagroda:</b> ' + esc(d.prize) + '</p>' : '') + '</div>' +
+        '<ul class="res">' + order.map(q => '<li>„' + esc(q.text) + '” <b>— ' + esc(q.who) + '</b></li>').join('') + '</ul><button type="button" class="btn ghost" id="wsAgain">Zagraj jeszcze raz</button>';
+      $('#wsAgain').addEventListener('click', () => { i = 0; score = 0; step(); });
+      return;
+    }
+    const q = order[i];
+    el.innerHTML = '<div class="stat"><span>Powiedzonko ' + (i + 1) + ' z ' + order.length + '</span><span>Wynik: ' + score + '</span></div><div class="quote">„' + esc(q.text) + '”</div>' +
+      '<div class="names">' + names.map(n => '<button type="button" class="nm" data-who="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div><div id="wsNext"></div>';
+    el.querySelectorAll('.nm').forEach(b => b.addEventListener('click', () => {
+      const ok = b.dataset.who === q.who; if (ok) score++;
+      el.querySelectorAll('.nm').forEach(x => { x.disabled = true; if (x.dataset.who === q.who) x.classList.add('ok'); });
+      if (!ok) b.classList.add('bad');
+      $('#wsNext').innerHTML = '<button type="button" class="btn">' + (ok ? 'Brawo! Dalej' : 'To ' + esc(q.who) + '. Dalej') + '</button>';
+      $('#wsNext button').addEventListener('click', () => { i++; step(); });
+    }));
+  };
+  step();
+}
+
+/* ---------- zdrapka ---------- */
+function mountScratch() {
+  const wrap = $('#scr'), cv = $('#scrc');
+  const reveal = () => { cv.classList.add('gone'); $('#certSave').hidden = false; };
+  if (!preview && store.get('wera-scratched', false)) { reveal(); return; }
+  const ctx = cv.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const size = () => {
+    const r = wrap.getBoundingClientRect(); cv.width = r.width * dpr; cv.height = r.height * dpr;
+    const g = ctx.createLinearGradient(0, 0, cv.width, cv.height);
+    g.addColorStop(0, '#C9A24A'); g.addColorStop(.5, '#F2C66D'); g.addColorStop(1, '#B8892F');
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = 'rgba(80,55,10,.8)'; ctx.textAlign = 'center';
+    ctx.font = '600 ' + (26 * dpr) + 'px Fraunces, Georgia, serif'; ctx.fillText('Zdrapnij tutaj', cv.width / 2, cv.height / 2);
+    ctx.font = (15 * dpr) + 'px Inter, sans-serif'; ctx.fillText('palcem albo myszką', cv.width / 2, cv.height / 2 + 30 * dpr);
+  };
+  setTimeout(size, 60);
+  let down = false, n = 0;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr, (e.clientY - r.top) * dpr]; };
+  const dig = e => {
+    const [x, y] = pos(e); ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(x, y, 24 * dpr, 0, Math.PI * 2); ctx.fill();
+    if (++n % 12 === 0) check();
+  };
+  const check = () => {
+    const data = ctx.getImageData(0, 0, cv.width, cv.height).data; let clear = 0, tot = 0;
+    for (let k = 3; k < data.length; k += 4 * 40) { tot++; if (data[k] < 100) clear++; }
+    if (clear / tot > .5) { reveal(); if (!preview) store.set('wera-scratched', true); toast('Gratulacje!'); }
+  };
+  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); dig(e); });
+  cv.addEventListener('pointermove', e => { if (down) dig(e); });
+  cv.addEventListener('pointerup', () => { down = false; check(); });
+  cv.addEventListener('pointercancel', () => { down = false; });
+}
+
+/* ---------- sekretne drzwi ---------- */
+function openSecret() {
+  const unlocked = preview || store.get('wera-secret', false);
+  if (unlocked) {
+    openSheet(head('Sekretne drzwi', SECRET.title) + videoBlock(SECRET.video, 'nas wszystkich') +
+      (SECRET.text ? '<div class="paper hand" style="margin-top:18px"><p>' + esc(SECRET.text) + '</p></div>' : ''), 'Bonus', 'mystic');
+    return;
+  }
+  openSheet(head('Sekretne drzwi', 'Zamknięte na kod') + '<p>' + esc(SECRET.hint) + '</p>' +
+    '<form id="codeForm"><div class="field"><label for="codeIn">Kod</label><input id="codeIn" autocomplete="off" autocapitalize="characters"></div><button class="btn" type="submit">Otwórz</button></form>', 'Bonus', 'mystic');
+  $('#codeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if ($('#codeIn').value.trim().toUpperCase() === SECRET.code) { store.set('wera-secret', true); openSecret(); }
+    else toast('To nie ten kod. Spróbuj jeszcze raz!');
+  });
+}
+
+/* ---------- hasło i szyfrowanie ---------- */
+const PASS_HASH = 'afc8ebc5';
+const hashOf = (t) => { let h = 0x811c9dc5; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16); };
+const norm = (t) => t.trim().toLowerCase().replace(/\s+/g, '').replace(/[żź]/g, 'z').replace(/ó/g, 'o').replace(/ł/g, 'l');
+const b64d = (b) => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+const b64e = (u) => btoa(String.fromCharCode(...new Uint8Array(u)));
+let KEY = null, MEDIA = {};
+const urlCache = {};
+const dataURL = (f) => (ENC && ENC.loc && ENC.loc[f] ? 'paczka-' + ENC.loc[f] + '/data/' : 'data/') + f;
+async function decryptBuf(buf) { return crypto.subtle.decrypt({ name:'AES-GCM', iv: buf.slice(0, 12) }, KEY, buf.slice(12)); }
+async function loadContent() {
+  const r = await fetch(dataURL(ENC.content)); if (!r.ok) throw new Error('fetch');
+  const c = JSON.parse(new TextDecoder().decode(await decryptBuf(await r.arrayBuffer())));
+  OD = c.OD; YEAR = c.YEAR; FRIENDS = c.FRIENDS; DOORS = c.DOORS; SECRET = c.SECRET; MEDIA = c.MEDIA;
+}
+const MIME = { jpg:'image/jpeg', jpeg:'image/jpeg', png:'image/png', mp4:'video/mp4' };
+async function mediaURL(path) {
+  if (urlCache[path]) return urlCache[path];
+  const id = MEDIA[path]; if (!id) return path;
+  let buf;
+  if (id.includes(':')) {
+    const [base, n] = id.split(':');
+    const parts = await Promise.all(Array.from({ length: Number(n) }, async (_, k) => { const r = await fetch(dataURL(base.replace('.bin', '-' + k + '.bin'))); if (!r.ok) throw new Error('fetch'); return new Uint8Array(await r.arrayBuffer()); }));
+    const all = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+    buf = all.buffer;
+  } else { const r = await fetch(dataURL(id)); if (!r.ok) throw new Error('fetch'); buf = await r.arrayBuffer(); }
+  const plain = await decryptBuf(buf);
+  const url = URL.createObjectURL(new Blob([plain], { type: MIME[path.split('.').pop().toLowerCase()] || 'application/octet-stream' }));
+  NAMES[url] = path.split('/').pop(); urlCache[path] = url; return url;
+}
+async function resolveMedia(o) {
+  if (!ENC) return o;
+  if (typeof o === 'string') return o.startsWith('media/') ? mediaURL(o) : o;
+  if (Array.isArray(o)) return Promise.all(o.map(resolveMedia));
+  if (o && typeof o === 'object') { const out = {}; for (const k of Object.keys(o)) out[k] = await resolveMedia(o[k]); return out; }
+  return o;
+}
+async function unlockWith(pw) {
+  if (!ENC) return hashOf(norm(pw)) === PASS_HASH;
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(pw)), 'PBKDF2', false, ['deriveKey']);
+    KEY = await crypto.subtle.deriveKey({ name:'PBKDF2', salt: b64d(ENC.salt), iterations: ENC.iter, hash:'SHA-256' }, base, { name:'AES-GCM', length:256 }, true, ['decrypt']);
+    await loadContent();
+    try { store.set('wera-key', b64e(await crypto.subtle.exportKey('raw', KEY))); } catch (e) {}
+    return true;
+  } catch (e) { KEY = null; return false; }
+}
+async function autoUnlock() {
+  if (!ENC) return store.get('wera-unlocked', false);
+  const k = store.get('wera-key', null); if (!k) return false;
+  try { KEY = await crypto.subtle.importKey('raw', b64d(k), { name:'AES-GCM' }, false, ['decrypt']); await loadContent(); return true; }
+  catch (e) { KEY = null; store.set('wera-key', null); return false; }
+}
+document.body.classList.add('gated');
+autoUnlock().then(ok => {
+  if (ok) { document.body.classList.remove('gated'); render(); }
+  else setTimeout(() => { const g = $('#gateIn'); if (g) g.focus(); }, 50);
+});
+$('#gateForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true; $('#gateErr').textContent = ENC ? 'Sprawdzam…' : '';
+  const ok = await unlockWith($('#gateIn').value);
+  btn.disabled = false;
+  if (ok) { store.set('wera-unlocked', true); $('#gateErr').textContent = ''; document.body.classList.remove('gated'); render(); }
+  else { $('#gateErr').textContent = 'To nie to hasło. Spróbuj jeszcze raz!'; $('#gateIn').select(); }
+});
+
+/* ---------- zdarzenia ---------- */
+$('#grid').addEventListener('click', e => { const b = e.target.closest('.door'); if (b) openDoor(Number(b.dataset.n)); });
+$('#secretBtn').addEventListener('click', openSecret);
+body.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) saveFile(b.dataset.save, fileName(b.dataset.save)); });
+$('#exitPreview').addEventListener('click', () => setPreview(false));
+$('#resetPreview').addEventListener('click', () => { try { ['wera-seen','wera-scratched','wera-secret'].forEach(k => localStorage.removeItem(k)); } catch (e) {} seen = []; render(); toast('Wszystko wyczyszczone, możesz testować od nowa'); });
+let taps = 0, tapT;
+$('#title').addEventListener('click', () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => { taps = 0; }, 1500); if (taps >= 5) { taps = 0; setPreview(!preview); toast(preview ? 'Podgląd włączony' : 'Podgląd wyłączony'); } });
+window.addEventListener('hashchange', () => { if (location.hash === '#podglad') setPreview(true); });
+document.body.classList.toggle('preview', preview);
+render();
+setInterval(render, 60000);
+}
+</script>
+</body>
+</html>
